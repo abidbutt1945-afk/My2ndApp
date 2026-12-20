@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Professional 7-day weather dashboard for Lahore and London displaying live forecasts strictly in Celsius." />
+  <title>Meridian Weather — Lahore &amp; London 7-Day Forecast (°C)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230ea5e9'/%3E%3Ccircle cx='14' cy='14' r='5.5' fill='%23fde047'/%3E%3Cpath d='M12 23h10.5a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 12.2 14a3.5 3.5 0 0 0-.2 9Z' fill='%23fff'/%3E%3C/svg%3E" />
+</head>
+<body data-city="lahore" data-mood="clear">
+  <!-- Ambient weather background layers -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11.5" cy="11.5" r="5" fill="#FBBF24" />
+            <path d="M10.5 21H20a4 4 0 0 0 .45-7.97A5.75 5.75 0 0 0 9.4 11.7a3.65 3.65 0 0 0 1.1 9.3Z" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Meridian Weather</span>
+          <span class="brand-subtitle">7-Day Forecast &middot; Celsius (°C)</span>
+        </div>
+      </div>
+
+      <!-- Segmented Navigation -->
+      <nav class="city-tabs" role="tablist" aria-label="Forecast view">
+        <button class="tab-btn is-active" role="tab" aria-selected="true" data-view="lahore" id="tab-lahore" tabindex="0">
+          <span class="tab-dot dot-lahore" aria-hidden="true"></span>
+          <span>Lahore</span>
+          <span class="tab-temp" id="tab-temp-lahore">--°</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-view="london" id="tab-london" tabindex="-1">
+          <span class="tab-dot dot-london" aria-hidden="true"></span>
+          <span>London</span>
+          <span class="tab-temp" id="tab-temp-london">--°</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-view="compare" id="tab-compare" tabindex="-1">
+          <svg class="tab-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 14l4-4 3 3 7-7" />
+            <path d="M3 6h4M13 14h4" />
+          </svg>
+          <span>Compare</span>
+        </button>
+      </nav>
+
+      <!-- Header Utilities -->
+      <div class="topbar-actions">
+        <div class="unit-pill" title="All temperatures are displayed in degrees Celsius">°C</div>
+
+        <button class="status-pill" id="refresh-btn" type="button" title="Refresh live weather data">
+          <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+          <span class="status-label" id="status-label">Loading…</span>
+          <svg class="refresh-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 10a7 7 0 1 1-2.05-4.95L17 7" />
+            <path d="M17 3v4h-4" />
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
+          <svg class="theme-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="theme-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Offline / Status Notice Banner (hidden when live) -->
+    <div class="notice-banner" id="notice-banner" hidden role="status">
+      <span class="notice-text" id="notice-text"></span>
+      <button class="notice-retry" id="notice-retry" type="button">Retry live sync</button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <!-- Single City View (Lahore or London) -->
+      <section class="view-panel is-active" id="city-view" role="tabpanel" aria-live="polite">
+        <!-- City Switcher Summary Cards (Quick glance) -->
+        <div class="glance-strip" id="glance-strip" aria-label="City summary"></div>
+
+        <!-- Hero + Current Conditions Grid -->
+        <div class="hero-grid">
+          <article class="card hero-card" id="hero-card">
+            <div class="hero-top">
+              <div>
+                <div class="city-eyebrow">
+                  <span class="country-badge" id="city-country">PK</span>
+                  <span id="city-coords">31.52° N, 74.36° E</span>
+                </div>
+                <h1 class="city-name" id="city-name">Lahore</h1>
+                <p class="city-clock" id="city-clock">--:-- -- &middot; PKT</p>
+              </div>
+              <div class="hero-icon-wrap" id="hero-icon" aria-hidden="true"></div>
+            </div>
+
+            <div class="hero-temp-row">
+              <div class="hero-temp-block">
+                <span class="hero-temp" id="hero-temp">--</span>
+                <span class="hero-unit">°C</span>
+              </div>
+              <div class="hero-condition-block">
+                <div class="hero-condition" id="hero-condition">Loading forecast…</div>
+                <div class="hero-range" id="hero-range">H: --°C &nbsp;&middot;&nbsp; L: --°C</div>
+                <div class="hero-feels" id="hero-feels">Feels like --°C</div>
+              </div>
+            </div>
+
+            <div class="hero-footer" id="hero-advisory"></div>
+          </article>
+
+          <!-- Key Metrics Grid -->
+          <div class="metrics-grid" id="metrics-grid" aria-label="Current weather metrics"></div>
+        </div>
+
+        <!-- 7-Day Forecast Strip -->
+        <section class="card section-card" aria-labelledby="weekly-heading">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" id="weekly-heading">7-Day Forecast</h2>
+              <p class="section-subtitle">Select any day to inspect its hourly temperature (°C) and precipitation profile</p>
+            </div>
+            <div class="weekly-summary" id="weekly-summary"></div>
+          </div>
+          <div class="forecast-list" id="forecast-list" role="listbox" aria-label="7-day forecast days"></div>
+        </section>
+
+        <!-- Selected Day Hourly Breakdown -->
+        <section class="card section-card" aria-labelledby="hourly-heading">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" id="hourly-heading">Hourly Temperature Profile</h2>
+              <p class="section-subtitle" id="hourly-subtitle">Temperatures in °C with precipitation probability</p>
+            </div>
+            <div class="day-stats-pills" id="day-stats-pills"></div>
+          </div>
+
+          <div class="chart-container" id="hourly-chart-container">
+            <svg id="hourly-chart" class="chart-svg" role="img" aria-label="Hourly temperature and rain chart in Celsius"></svg>
+            <div class="chart-tooltip" id="hourly-tooltip" hidden></div>
+          </div>
+
+          <div class="hourly-strip" id="hourly-strip" aria-label="3-hour interval breakdown"></div>
+        </section>
+      </section>
+
+      <!-- Dual-City Comparison View -->
+      <section class="view-panel" id="compare-view" role="tabpanel" aria-labelledby="tab-compare" hidden>
+        <div class="compare-hero-grid" id="compare-hero-grid"></div>
+
+        <section class="card section-card" aria-labelledby="compare-chart-heading">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" id="compare-chart-heading">7-Day Temperature Comparison (°C)</h2>
+              <p class="section-subtitle">Daily high and low curves comparing Lahore and London across the week</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch swatch-lahore"></span>Lahore High / Low</span>
+              <span class="legend-item"><span class="legend-swatch swatch-london"></span>London High / Low</span>
+            </div>
+          </div>
+          <div class="chart-container chart-container-lg" id="compare-chart-container">
+            <svg id="compare-chart" class="chart-svg" role="img" aria-label="7-day temperature comparison chart in Celsius for Lahore and London"></svg>
+            <div class="chart-tooltip" id="compare-tooltip" hidden></div>
+          </div>
+        </section>
+
+        <section class="card section-card" aria-labelledby="compare-table-heading">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" id="compare-table-heading">Day-by-Day Breakdown</h2>
+              <p class="section-subtitle">Side-by-side daily temperatures (°C), conditions, rain chance, and difference</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="compare-table" id="compare-table">
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>Lahore Condition</th>
+                  <th>Lahore (°C)</th>
+                  <th>London Condition</th>
+                  <th>London (°C)</th>
+                  <th class="num-col">High Δ (LHE − LON)</th>
+                  <th class="num-col">Rain %</th>
+                </tr>
+              </thead>
+              <tbody id="compare-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div>
+        <span>Meridian Weather</span>
+        <span class="footer-sep">&middot;</span>
+        <span>All temperatures strictly in Celsius (°C)</span>
+      </div>
+      <div>
+        <span>Forecast source: </span>
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo API</a>
+        <span class="footer-sep">&middot;</span>
+        <span id="last-updated">Syncing…</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Scripts (classic load order so file:// works without CORS restrictions) -->
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
